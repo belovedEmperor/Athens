@@ -37,7 +37,7 @@ export const getMine = async (req, res, next) => {
       where: { userId: req.user.id },
       include: { chat: { include: { members: true, messages: true } } },
     });
-    if (!chats) return res.sendStatus(404);
+    if (chats.length <= 0) return res.sendStatus(404);
     res.json(chats);
   } catch (err) {
     next(err);

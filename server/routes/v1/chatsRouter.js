@@ -13,8 +13,8 @@ import validateUserIsChatAdmin from "../../middleware/validateUserIsChatAdmin.js
 
 const router = Router();
 
-router.get("/:id", validateAuth, validateUserIsChatMember, get);
 router.get("/me", validateAuth, getMine);
+router.get("/:id", validateAuth, validateUserIsChatMember, get);
 router.get("/me/direct/:userId", validateAuth, getDirect);
 router.post("/", validateAuth, create);
 router.patch(

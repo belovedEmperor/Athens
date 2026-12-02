@@ -1,5 +1,5 @@
 import { body, param } from "express-validator";
-import { emptyMessage } from "./commonValidators";
+import { emptyMessage } from "./commonValidators.js";
 
 export const userIdRules = () =>
   param("userId")
