@@ -11,10 +11,10 @@ export default [
   validate(idRules()),
   async (req, res, next) => {
     try {
-      const { chatId } = matchedData(req);
+      const { id: chatId } = matchedData(req);
       const membership = await prisma.chatMember.findUnique({
         where: {
-          chatId_userId: { chatId: Number(chatId), userId: req.user.id },
+          chatId_userId: { chatId: chatId, userId: req.user.id },
         },
       });
       if (!membership) return res.sendStatus(404);

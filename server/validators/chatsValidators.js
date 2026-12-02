@@ -1,5 +1,13 @@
-import { body } from "express-validator";
+import { body, param } from "express-validator";
 import { emptyMessage } from "./commonValidators";
+
+export const userIdRules = () =>
+  param("userId")
+    .trim()
+    .notEmpty()
+    .withMessage(`Id ${emptyMessage}`)
+    .isNumeric()
+    .withMessage("Id must be numeric");
 
 export const typeRule = () =>
   body("type")

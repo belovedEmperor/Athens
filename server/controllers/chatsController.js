@@ -1,9 +1,13 @@
 import { matchedData } from "express-validator";
-import { prisma } from "../lib/prisma.js";
+import { objIsEmpty, prisma } from "../lib/prisma.js";
 import { idRules } from "../validators/commonValidators.js";
 import { validate } from "../validators/index.js";
 import { sendBodyError } from "../lib/responses.js";
-import { createRules, updateRules } from "../validators/chatsValidators.js";
+import {
+  createRules,
+  updateRules,
+  userIdRules,
+} from "../validators/chatsValidators.js";
 
 const mapMembersToData = (members) =>
   members.map((member) => {
@@ -19,6 +23,7 @@ export const get = [
         where: { id },
         include: { members: true, messages: true },
       });
+      if (!chat) return res.sendStatus(404);
       res.json(chat);
     } catch (err) {
       next(err);
@@ -28,15 +33,36 @@ export const get = [
 
 export const getMine = async (req, res, next) => {
   try {
-    const chats = await prisma.chat.findUnique({
+    const chats = await prisma.chatMember.findMany({
       where: { userId: req.user.id },
-      include: { members: true, messages: true },
+      include: { chat: { include: { members: true, messages: true } } },
     });
+    if (!chats) return res.sendStatus(404);
     res.json(chats);
   } catch (err) {
     next(err);
   }
 };
+
+export const getDirect = [
+  ...validate(userIdRules()),
+  async (req, res, next) => {
+    try {
+      const { userId } = matchedData(req);
+
+      const aId = Math.min(req.user.id, userId);
+      const bId = Math.max(req.user.id, userId);
+      const chat = await prisma.chat.findUnique({
+        where: { memberAId_memberBId: { memberAId: aId, memberBId: bId } },
+        include: { members: true, messages: true },
+      });
+      if (!chat) return res.sendStatus(404);
+      res.json(chat);
+    } catch (err) {
+      next(err);
+    }
+  },
+];
 
 export const create = [
   ...validate(createRules()),
