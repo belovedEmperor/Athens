@@ -5,12 +5,22 @@ import { validate } from "../validators/index.js";
 import { createRules, updateRules } from "../validators/messagesValidators.js";
 import { sendBodyError } from "../lib/responses.js";
 
+const include = {
+  user: {
+    include: { userProfile: true },
+    omit: { email: true, password: true, createdAt: true, updatedAt: true },
+  },
+};
+
 export const get = [
   ...validate(idRules()),
   async (req, res, next) => {
     try {
       const { id } = matchedData(req);
-      const message = await prisma.message.findUnique({ where: { id } });
+      const message = await prisma.message.findUnique({
+        where: { id },
+        include,
+      });
       res.json(message);
     } catch (err) {
       next(err);
@@ -20,8 +30,9 @@ export const get = [
 
 export const getMine = async (req, res, next) => {
   try {
-    const messages = await prisma.message.findUnique({
+    const messages = await prisma.message.findMany({
       where: { userId: req.user.id },
+      include,
     });
     res.json(messages);
   } catch (err) {
@@ -37,6 +48,7 @@ export const create = [
 
       const message = await prisma.message.create({
         data: { text, chatId, userId: req.user.id },
+        include,
       });
       res.status(201).json(message);
     } catch (err) {
@@ -49,7 +61,7 @@ export const update = [
   ...validate(updateRules()),
   async (req, res, next) => {
     try {
-      const { text } = matchedData(req);
+      const { id, text } = matchedData(req);
 
       const where = { id };
       const data = {};
@@ -58,12 +70,14 @@ export const update = [
         data.text = text;
       }
 
-      if (objIsEmpty(data)) return sendBodyError({ msg: "Received no data." });
-      const message = await prisma.message.updateManyAndReturn({
+      if (objIsEmpty(data))
+        return sendBodyError(res, { msg: "Received no data." });
+      const message = await prisma.message.update({
         where,
         data,
+        include,
       });
-      res.json(message[0]);
+      res.json(message);
     } catch (err) {
       next(err);
     }

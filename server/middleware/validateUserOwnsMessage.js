@@ -11,6 +11,7 @@ export default [
       const message = await prisma.message.findUnique({
         where: { id },
       });
+      if (!message) return res.sendStatus(404);
       return message.userId !== req.user.id ? res.sendStatus(403) : next();
     } catch (err) {
       console.error(err);

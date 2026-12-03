@@ -4,6 +4,8 @@ import LoginForm from "./components/LoginForm";
 import Home from "./components/Home";
 import ErrorPage from "./components/ErrorPage";
 import Settings from "./components/Settings";
+import UserProfileFull from "./components/UserProfileFull";
+import ChatFull from "./components/ChatFull";
 
 const routes = [
   {
@@ -32,6 +34,8 @@ const routes = [
         path: "settings",
         element: <Settings />,
       },
+      { path: "users/:id", element: <UserProfileFull /> },
+      { path: "chats/:id", element: <ChatFull /> },
     ],
   },
 ];

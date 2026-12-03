@@ -1,4 +1,6 @@
 import { useOutletContext } from "react-router";
+import UsersList from "./UsersList";
+import ChatsList from "./ChatsList";
 
 export default function Home() {
   const { user } = useOutletContext();
@@ -11,7 +13,10 @@ export default function Home() {
           <a href="/auth/login">Login</a>
         </>
       ) : (
-        <a href="/levels">Level Selector</a>
+        <>
+          <UsersList />
+          <ChatsList />
+        </>
       )}
     </div>
   );

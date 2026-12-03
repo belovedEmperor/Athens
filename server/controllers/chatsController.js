@@ -3,15 +3,30 @@ import { objIsEmpty, prisma } from "../lib/prisma.js";
 import { idRules } from "../validators/commonValidators.js";
 import { validate } from "../validators/index.js";
 import { sendBodyError } from "../lib/responses.js";
-import {
-  createRules,
-  updateRules,
-  userIdRules,
-} from "../validators/chatsValidators.js";
+import { createRules, updateRules } from "../validators/chatsValidators.js";
+
+const include = {
+  members: {
+    include: {
+      user: {
+        include: { userProfile: true },
+        omit: { email: true, password: true, createdAt: true, updatedAt: true },
+      },
+    },
+  },
+  messages: {
+    include: {
+      user: {
+        include: { userProfile: true },
+        omit: { email: true, password: true, createdAt: true, updatedAt: true },
+      },
+    },
+  },
+};
 
 const mapMembersToData = (members) =>
   members.map((member) => {
-    return { data: { userId: member.id, role: member.role } };
+    return { userId: member.id, role: member.role };
   });
 
 export const get = [
@@ -21,7 +36,7 @@ export const get = [
       const { id } = matchedData(req);
       const chat = await prisma.chat.findUnique({
         where: { id },
-        include: { members: true, messages: true },
+        include,
       });
       if (!chat) return res.sendStatus(404);
       res.json(chat);
@@ -35,7 +50,7 @@ export const getMine = async (req, res, next) => {
   try {
     const chats = await prisma.chatMember.findMany({
       where: { userId: req.user.id },
-      include: { chat: { include: { members: true, messages: true } } },
+      include: { chat: { include } },
     });
     if (chats.length <= 0) return res.sendStatus(404);
     res.json(chats);
@@ -45,7 +60,7 @@ export const getMine = async (req, res, next) => {
 };
 
 export const getDirect = [
-  ...validate(userIdRules()),
+  ...validate(idRules("userId")),
   async (req, res, next) => {
     try {
       const { userId } = matchedData(req);
@@ -54,7 +69,7 @@ export const getDirect = [
       const bId = Math.max(req.user.id, userId);
       const chat = await prisma.chat.findUnique({
         where: { memberAId_memberBId: { memberAId: aId, memberBId: bId } },
-        include: { members: true, messages: true },
+        include,
       });
       if (!chat) return res.sendStatus(404);
       res.json(chat);
@@ -73,7 +88,7 @@ export const create = [
       const data = {
         type,
         name,
-        members: { createMany: mapMembersToData(members) },
+        members: { createMany: { data: mapMembersToData(members) } },
       };
       if (type === "DIRECT") {
         data.memberAId = Math.min(members[0].id, members[1].id);
@@ -82,7 +97,7 @@ export const create = [
 
       const chat = await prisma.chat.create({
         data,
-        include: { members: true, messages: true },
+        include,
       });
       res.status(201).json(chat);
     } catch (err) {
@@ -111,12 +126,12 @@ export const update = [
 
       if (objIsEmpty(data))
         return sendBodyError(res, { msg: "Received no data." });
-      const chat = await prisma.chat.updateManyAndReturn({
+      const chat = await prisma.chat.update({
         where,
         data,
-        include: { members: true, messages: true },
+        include,
       });
-      res.json(chat[0]);
+      res.json(chat);
     } catch (err) {
       next(err);
     }
